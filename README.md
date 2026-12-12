@@ -45,6 +45,15 @@ The schema is versioned with [Flyway](https://documentation.red-gate.com/flyway)
 
 > **Old volumes:** a `success_pgdata` created when the migrations lived in this repo (`2 - create employee and assignment` in `flyway_schema_history`) doesn't match the backend's migrations, and the backend won't start. Delete that volume once, as above.
 
+## E-mail notices and E2E tests
+
+The backend sends the e-mail notices of HE-04 (contract end, probation end, assignment end) to Mailpit, as
+Keycloak does: open http://localhost:8025. The daily send is off (`NOTICE_CRON=-`); run the notices of any
+day with `POST /api/v1/notifications/runs?date=AAAA-MM-DD` (dev mode, Operations administrator).
+
+End-to-end tests against this stack (backend, Keycloak and Mailpit, nothing simulated) live in
+[`e2e/`](e2e/LEEME.md).
+
 ## Planner import
 
 Loads the client's planner Excel into the database with the backend image (no web server). Rebuild the image whenever the backend code changes:
