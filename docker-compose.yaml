@@ -135,6 +135,8 @@ services:
     image: axllent/mailpit:v1.27
     ports:
       - "${MAILPIT_PORT:-8025}:8025"
+      # SMTP, for a backend run from the IDE (SMTP_HOST=localhost)
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
 
   # --- Frontend (React + Vite) ---
   # Runs the Vite dev server with hot reload; sources are bind-mounted from the submodule.
