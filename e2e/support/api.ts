@@ -39,6 +39,21 @@ export class Api {
     return items[0].id
   }
 
+  /**
+   * The e-mails of the ACTIVE platform users of a role, sorted: who the notices must go to (SCRUM-313).
+   * Reads every page of the users list.
+   */
+  async activeEmails(role: string): Promise<string[]> {
+    const emails: string[] = []
+    for (let page = 0; ; page++) {
+      const { items, page: info } = await this.get<UserPage>(`/access/users?page=${page}&size=100`)
+      emails.push(...items.filter((user) => user.role === role && user.state === 'ACTIVE').map((user) => user.email))
+      if (page + 1 >= info.totalPages) {
+        return emails.sort()
+      }
+    }
+  }
+
   /** Runs the e-mail notices as if it were `date` (dev mode only, SCRUM-27 Decision 5). */
   async runNotices(date: string): Promise<NoticeRun> {
     return this.post<NoticeRun>(`/notifications/runs?date=${date}`)
@@ -47,6 +62,11 @@ export class Api {
   private auth(): Record<string, string> {
     return { Authorization: `Bearer ${this.token}` }
   }
+}
+
+interface UserPage {
+  items: { email: string; role: string; state: string }[]
+  page: { totalPages: number }
 }
 
 export interface NoticeRun {
