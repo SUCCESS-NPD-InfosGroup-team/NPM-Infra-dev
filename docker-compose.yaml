@@ -70,9 +70,13 @@ services:
       APP_FRONTEND_URL: http://localhost:${FRONTEND_PORT:-5173}
       # Exposes OpenAPI (/v3/api-docs) and Scalar (/scalar) locally
       APP_DEV_MODE: ${APP_DEV_MODE:-true}
-      # E-mail notices of HE-04 (SCRUM-27/28) go to Mailpit, never to real inboxes: http://localhost:8025.
+      # E-mail notices of HE-04 (SCRUM-27/28) go to Mailpit by default, never to real inboxes: http://localhost:8025.
       # The test recipients below are only for the local stack (Railway sets the real ones)
+      # MAIL_PROVIDER=resend sends for real through the Resend HTTP API, as on Railway (set
+      # RESEND_API_KEY and a MAIL_FROM of a domain verified in Resend in .env)
       MAIL_PROVIDER: ${MAIL_PROVIDER:-smtp}
+      MAIL_FROM: ${MAIL_FROM:-operaciones.npd@infosgroup.com}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
       NOTICE_SALES_TO: ${NOTICE_SALES_TO:-ventas@npd.test}
