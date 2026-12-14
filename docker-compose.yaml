@@ -71,17 +71,15 @@ services:
       # Exposes OpenAPI (/v3/api-docs) and Scalar (/scalar) locally
       APP_DEV_MODE: ${APP_DEV_MODE:-true}
       # E-mail notices of HE-04 (SCRUM-27/28) go to Mailpit by default, never to real inboxes: http://localhost:8025.
-      # The test recipients below are only for the local stack (Railway sets the real ones)
+      # They go to the ACTIVE users of each role in app_user (SCRUM-313); e2e/seed-test-users.sh creates test ones.
       # MAIL_PROVIDER=resend sends for real through the Resend HTTP API, as on Railway (set
-      # RESEND_API_KEY and a MAIL_FROM of a domain verified in Resend in .env)
+      # RESEND_API_KEY and a MAIL_FROM of a domain verified in Resend in .env): then the ACTIVE users of the
+      # local database get real e-mails
       MAIL_PROVIDER: ${MAIL_PROVIDER:-smtp}
       MAIL_FROM: ${MAIL_FROM:-operaciones.npd@infosgroup.com}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
-      NOTICE_SALES_TO: ${NOTICE_SALES_TO:-ventas@npd.test}
-      NOTICE_CUSTOMER_SUCCESS_TO: ${NOTICE_CUSTOMER_SUCCESS_TO:-customer.success@npd.test}
-      NOTICE_OPERATIONS_TO: ${NOTICE_OPERATIONS_TO:-operaciones@npd.test}
       # Daily send of the notices; "-" = off, run them with POST /api/v1/notifications/runs (dev mode)
       NOTICE_CRON: ${NOTICE_CRON:--}
     ports:

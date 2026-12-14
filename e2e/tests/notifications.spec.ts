@@ -2,7 +2,6 @@ import { expect, test, type APIRequestContext } from '@playwright/test'
 import { Api } from '../support/api'
 import { newTag, TestData } from '../support/data'
 import { plusDays, shown, today } from '../support/dates'
-import { env } from '../support/env'
 import { addresses, Mailpit, type Mail } from '../support/mailpit'
 
 /**
@@ -10,6 +9,9 @@ import { addresses, Mailpit, type Mail } from '../support/mailpit'
  * its notice job, Keycloak and Mailpit as the fake SMTP. Each test creates its own data through the API,
  * runs the notices as if it were each key day (POST /api/v1/notifications/runs?date=…) and checks in
  * Mailpit that each e-mail arrives once, to the right people, with the right content.
+ *
+ * The right people are the ACTIVE platform users of each role (SCRUM-313), read from the users API before
+ * the tests: Customer Success for HU-01 and HU-03, Operations administrators for HU-02 and in copy of HU-01.
  *
  * Each test uses a client and people of its own, with only the dates its notice needs (no contract end,
  * indefinite assignment or no probation for the others), so one notice never gets in the way of another.
@@ -19,12 +21,24 @@ const T = today()
 
 let api: Api
 let mailpit: Mailpit
+let customerSuccess: string[]
+let operations: string[]
 
 test.beforeAll(async ({ playwright }) => {
   const request: APIRequestContext = await playwright.request.newContext()
   api = await Api.asOperations(request)
   mailpit = new Mailpit(request)
+  customerSuccess = await api.activeEmails('customer-success')
+  operations = await api.activeEmails('operations-administrator')
+  const missing = 'sin usuarios ACTIVE del rol: correr ./e2e/seed-test-users.sh (ver LEEME.md)'
+  expect(customerSuccess, `Customer Success ${missing}`).not.toHaveLength(0)
+  expect(operations, `Operations ${missing}`).not.toHaveLength(0)
 })
+
+/** The addresses of a header, sorted, to compare with the users of a role whatever the order. */
+function sorted(list: Parameters<typeof addresses>[0]): string[] {
+  return addresses(list).sort()
+}
 
 /** Runs the notices of each day, in order; none of the e-mails may fail. */
 async function runOn(...days: string[]): Promise<void> {
@@ -40,7 +54,7 @@ async function mails(subject: string): Promise<Mail[]> {
 
 test.describe('Avisos por correo (HE-04)', () => {
   test(
-    'E2E-N01 HU-01: fin de contrato con el cliente a Sales, a los 30 y 15 días, una vez cada uno',
+    'E2E-N01 HU-01: fin de contrato con el cliente a Customer Success, a los 30 y 15 días, una vez cada uno',
     { tag: ['@SCRUM-270', '@SCRUM-98'] },
     async () => {
       const data = new TestData(api, newTag())
@@ -56,13 +70,13 @@ test.describe('Avisos por correo (HE-04)', () => {
         expect(await mails(subject)).toHaveLength(0)
       })
 
-      await test.step('30 días antes: un correo a Sales con Operaciones en copia, aunque el job corra dos veces', async () => {
+      await test.step('30 días antes: un correo a Customer Success con Operaciones en copia, aunque el job corra dos veces', async () => {
         await runOn(plusDays(contractEnd, -30), plusDays(contractEnd, -30))
         const sent = await mails(subject)
         expect(sent).toHaveLength(1)
         expect(sent[0].Subject).toBe(`${subject} · ${data.name('Portal')} (30 días)`)
-        expect(addresses(sent[0].To)).toEqual([env.salesTo])
-        expect(addresses(sent[0].Cc)).toEqual([env.operationsTo])
+        expect(sorted(sent[0].To)).toEqual(customerSuccess)
+        expect(sorted(sent[0].Cc)).toEqual(operations)
         const body = (await mailpit.detail(sent[0].ID)).Text
         expect(body).toContain(data.name('Portal'))
         expect(body).toContain(shown(contractEnd))
@@ -103,7 +117,7 @@ test.describe('Avisos por correo (HE-04)', () => {
         const sent = await mails(subject)
         expect(sent).toHaveLength(1)
         expect(sent[0].Subject).toBe(`${subject} (15 días)`)
-        expect(addresses(sent[0].To)).toEqual([env.operationsTo])
+        expect(sorted(sent[0].To)).toEqual(operations)
         expect(addresses(sent[0].Cc)).toEqual([])
         const detail = await mailpit.detail(sent[0].ID)
         expect(detail.Text).toContain(data.name('Mario'))
@@ -147,7 +161,7 @@ test.describe('Avisos por correo (HE-04)', () => {
         const sent = await mails(subject)
         expect(sent).toHaveLength(1)
         expect(sent[0].Subject).toBe(`${subject} (30 días)`)
-        expect(addresses(sent[0].To)).toEqual([env.customerSuccessTo])
+        expect(sorted(sent[0].To)).toEqual(customerSuccess)
         expect(addresses(sent[0].Cc)).toEqual([])
         const body = (await mailpit.detail(sent[0].ID)).Text
         expect(body).toContain(data.name('Carla'))
